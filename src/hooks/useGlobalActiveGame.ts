@@ -26,7 +26,8 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
   const [active, setActive] = useState<ActiveGameInfo | null>(null);
 
   const refreshSequence = useRef(0);
-  const refresh = useCallback(async (): Promise<ActiveGameInfo | null> => {
+  const refreshInFlight = useRef<Promise<ActiveGameInfo | null> | null>(null);
+  const readMembership = useCallback(async (): Promise<ActiveGameInfo | null> => {
     const sequence = ++refreshSequence.current;
     setLoading(true);
     try {
@@ -117,25 +118,35 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         return info;
       }
 
+      if ([jokerActive, jokerMembership, durakRes, biribaRes].some(result => result.status === "rejected" || !result.value.ok)) {
+        throw new Error("MEMBERSHIP_UNVERIFIED");
+      }
       setActive(null);
       setLoading(false);
       return null;
     } catch {
-      setActive(null);
       setLoading(false);
-      return null;
+      throw new Error("MEMBERSHIP_UNVERIFIED");
     }
   }, []);
+
+  const refresh = useCallback((): Promise<ActiveGameInfo | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const pending = readMembership().finally(() => { refreshInFlight.current = null; });
+    refreshInFlight.current = pending;
+    return pending;
+  }, [readMembership]);
 
   const leave = useCallback(async (): Promise<boolean> => {
     if (!active) return false;
     setLoading(true);
     try {
+      if (refreshInFlight.current) await refreshInFlight.current.catch(() => null);
       if (active.game === "biriba") {
         const result = await biribaCommand({ data: { action: "leave", code: active.roomCode } });
         if (!result.ok && !["ROOM_NOT_FOUND", "NOT_A_MEMBER"].includes(result.code)) {
           const current = await refresh();
-          return current === null ? false : current.roomCode !== active.roomCode || current.game !== active.game;
+          return !current || current.roomCode !== active.roomCode || current.game !== active.game;
         }
       } else if (active.game === "durak") {
         const result = await durakRoomCommand({ data: { action: "leave", code: active.roomCode } });
@@ -186,13 +197,13 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
       const current = await refresh();
       return !current || current.game !== active.game || current.roomCode !== active.roomCode;
     } catch {
-      await refresh();
+      await refresh().catch(() => null);
       return false;
     }
   }, [active, refresh]);
 
   useEffect(() => {
-    void refresh();
+    void refresh().catch(() => null);
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
     const timer = window.setInterval(onVisible, 5000);
     window.addEventListener("focus", onVisible);
