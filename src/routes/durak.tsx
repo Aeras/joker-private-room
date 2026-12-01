@@ -158,8 +158,8 @@ function DurakAuthenticatedHome({ player }: { player: PublicPlayer }) {
   // The active table must not inherit the lobby header's higher stacking context.
   if (room && (room.lifecycle === "playing" || room.lifecycle === "finished")) {
     return <DurakOnlineTable code={room.code} seats={room.seats}
-        onBack={(reason)=>{setRoom(null);if(reason==="closed"||reason==="finished")setMembership(null);}}
-        onNewGame={newGame}
+        onBack={(reason)=>{setRoom(null);if(reason==="closed"||reason==="finished")setMembership(null);if(reason==="finished")window.location.assign("/");}}
+        onNewGame={room.hostPlayerId===player.id?newGame:undefined}
         onEndGame={room.hostPlayerId===player.id?()=>endGame(room.code):undefined}/>;
   }
   return (
