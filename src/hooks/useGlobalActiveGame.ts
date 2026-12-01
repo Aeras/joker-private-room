@@ -25,10 +25,8 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<ActiveGameInfo | null>(null);
 
-  const refreshSequence = useRef(0);
   const refreshInFlight = useRef<Promise<ActiveGameInfo | null> | null>(null);
   const readMembership = useCallback(async (): Promise<ActiveGameInfo | null> => {
-    const sequence = ++refreshSequence.current;
     setLoading(true);
     try {
       const [jokerActive, jokerMembership, durakRes, biribaRes] = await Promise.allSettled([
@@ -37,8 +35,6 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         durakRoomCommand({ data: { action: "membership" } }),
         biribaCommand({ data: { action: "membership" } }),
       ]);
-
-      if (sequence !== refreshSequence.current) return null;
 
       // 1. Joker active in-progress match
       if (jokerActive.status === "fulfilled" && jokerActive.value.ok && jokerActive.value.activeGame) {
@@ -152,7 +148,7 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         const result = await durakRoomCommand({ data: { action: "leave", code: active.roomCode } });
         if (!result.ok && !["ROOM_NOT_FOUND", "NOT_A_MEMBER"].includes(result.code)) {
           const current = await refresh();
-          return current === null ? false : current.roomCode !== active.roomCode || current.game !== active.game;
+          return !current || current.roomCode !== active.roomCode || current.game !== active.game;
         }
       } else if (active.game === "joker") {
         if (active.lifecycle === "waiting") {
@@ -204,7 +200,7 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
 
   useEffect(() => {
     void refresh().catch(() => null);
-    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh().catch(() => null); };
     const timer = window.setInterval(onVisible, 5000);
     window.addEventListener("focus", onVisible);
     document.addEventListener("visibilitychange", onVisible);
