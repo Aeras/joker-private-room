@@ -635,8 +635,7 @@ function BiribaContent({ playerId }: { playerId: string }) {
       const winners = winningTeam === null ? [] : room.seats.filter(seat => biribaTeamOf(seat.index, game.seats) === winningTeam && seat.occupant !== "empty");
       const goHome = async () => {
         setBusy(true);
-        await recorder.current?.flush();
-        try { await biribaCommand({ data: { action: "leave", code: room.code } }); }
+        try { await recorder.current?.flush(); }
         finally { window.location.assign("/"); }
       };
       const newGame = async () => {
