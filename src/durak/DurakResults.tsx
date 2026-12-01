@@ -8,10 +8,12 @@ export function DurakResults({
   game,
   playerName,
   onNewGame,
+  onCloseResults,
 }: {
   game: DurakGameView;
   playerName: (seat: number) => string;
   onNewGame?: (() => Promise<void>) | undefined;
+  onCloseResults?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -93,9 +95,11 @@ export function DurakResults({
                 {creating ? text.creatingGame : text.newGame}
               </button>
             )}
-            <Dialog.Close disabled={creating} className="durak-results-close">
-              {text.closeResults}
-            </Dialog.Close>
+            {onCloseResults ? (
+              <button type="button" disabled={creating} className="durak-results-close" onClick={onCloseResults}>{text.closeResults}</button>
+            ) : (
+              <Dialog.Close disabled={creating} className="durak-results-close">{text.closeResults}</Dialog.Close>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
