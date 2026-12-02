@@ -41,7 +41,7 @@ function DurakMemberAutoResume({ onMembership }: { onMembership: (code: string |
       try {
         const membership = await durakRoomCommand({data:{action:"membership"}});
         if (!active || !membership.ok || !("membership" in membership)) return;
-        onMembership(membership.membership?.code ?? null);
+        onMembership(membership.membership && ["waiting","playing"].includes(membership.membership.lifecycle) ? membership.membership.code : null);
         if (!membership.membership) return;
       } catch { /* Keep manual return option available. */ }
     })();
@@ -87,7 +87,9 @@ function DurakAuthenticatedHome({ player }: { player: PublicPlayer }) {
     const poll = async () => {
       try {
         const response = await durakRoomCommand({data:{action:"get",code:waitingRoomCode}});
-        if(active && response.ok && "room" in response)setRoom(current=>current?.code===response.room.code && current.version>response.room.version ? current : response.room);
+        if (!active) return;
+        if (response.ok && "room" in response) setRoom(current=>current?.code!==waitingRoomCode || current.version>response.room.version ? current : response.room);
+        else if (!response.ok && ["ROOM_NOT_FOUND","NOT_A_MEMBER"].includes(response.code)) { setRoom(current=>current?.code===waitingRoomCode?null:current); setMembership(null); }
       }catch{/* Reconnect on next poll. */}
     };
     const timer = setInterval(()=>void poll(),600);
@@ -134,8 +136,11 @@ function DurakAuthenticatedHome({ player }: { player: PublicPlayer }) {
         : action === "join" ? await durakRoomCommand({data:{action,code:code ?? ""}})
         : action === "get" ? await durakRoomCommand({data:{action,code:code ?? ""}})
         : await durakRoomCommand({data:{action:"leave",code:code ?? ""}});
-      if (!result.ok) { setError(result.code); return; }
-      if ("room" in result) { setRoom(result.room); setMembership(result.room.code); }
+      if (!result.ok) {
+        if (action==="get" && ["ROOM_NOT_FOUND","NOT_A_MEMBER"].includes(result.code)) setMembership(null);
+        setError(result.code); return;
+      }
+      if ("room" in result) { setRoom(result.room); setMembership(["waiting","playing"].includes(result.room.lifecycle)?result.room.code:null); }
       else if ("rooms" in result) { setAvailable(result.rooms); setListLoaded(true); }
       else if ("cancelled" in result) { setRoom(null); setMembership(null); }
     } catch { setError("Αδυναμία επικοινωνίας με τον διακομιστή."); }
@@ -158,8 +163,8 @@ function DurakAuthenticatedHome({ player }: { player: PublicPlayer }) {
   // The active table must not inherit the lobby header's higher stacking context.
   if (room && (room.lifecycle === "playing" || room.lifecycle === "finished")) {
     return <DurakOnlineTable code={room.code} seats={room.seats}
-        onBack={(reason)=>{setRoom(null);if(reason==="closed"||reason==="finished")setMembership(null);}}
-        onNewGame={newGame}
+        onBack={(reason)=>{setRoom(null);if(reason==="closed"||reason==="finished")setMembership(null);if(reason==="finished")window.location.assign("/");}}
+        onNewGame={room.hostPlayerId===player.id?newGame:undefined}
         onEndGame={room.hostPlayerId===player.id?()=>endGame(room.code):undefined}/>;
   }
   return (

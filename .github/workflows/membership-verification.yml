@@ -1,0 +1,24 @@
+name: Membership verification
+on:
+  push:
+    branches: [fix/game-membership-lifecycle]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Verify frozen dependency installation
+        run: bun install --frozen-lockfile
+      - name: Full regression tests
+        run: bunx vitest run --testTimeout=20000
+      - name: TypeScript
+        run: bunx tsc --noEmit
+      - name: Build
+        run: bun run build

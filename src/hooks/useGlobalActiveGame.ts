@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentActiveGame, getCurrentRoomMembership, leaveWaitingRoom } from "@/services/roomFunctions";
 import { durakRoomCommand } from "@/services/durakRoomFunctions";
 import { biribaCommand } from "@/services/biribaFunctions";
@@ -25,7 +25,8 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<ActiveGameInfo | null>(null);
 
-  const refresh = useCallback(async (): Promise<ActiveGameInfo | null> => {
+  const refreshInFlight = useRef<Promise<ActiveGameInfo | null> | null>(null);
+  const readMembership = useCallback(async (): Promise<ActiveGameInfo | null> => {
     setLoading(true);
     try {
       const [jokerActive, jokerMembership, durakRes, biribaRes] = await Promise.allSettled([
@@ -45,7 +46,7 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
           lifecycle: "playing",
           returnUrl: `/table?code=${ag.roomCode}&gameId=${ag.gameId}`,
           gameId: ag.gameId,
-          stateVersion: typeof ag.stateVersion === "number" ? ag.stateVersion : undefined,
+          ...(typeof ag.stateVersion === "number" ? { stateVersion: ag.stateVersion } : {}),
         };
         setActive(info);
         setLoading(false);
@@ -76,7 +77,8 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         durakRes.status === "fulfilled" &&
         durakRes.value.ok &&
         "membership" in durakRes.value &&
-        durakRes.value.membership
+        durakRes.value.membership &&
+        ["waiting", "playing"].includes(durakRes.value.membership.lifecycle)
       ) {
         const m = durakRes.value.membership;
         const info: ActiveGameInfo = {
@@ -96,7 +98,8 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         biribaRes.status === "fulfilled" &&
         biribaRes.value.ok &&
         "membership" in biribaRes.value &&
-        biribaRes.value.membership
+        biribaRes.value.membership &&
+        ["waiting", "playing"].includes(biribaRes.value.membership.lifecycle)
       ) {
         const m = biribaRes.value.membership;
         const info: ActiveGameInfo = {
@@ -111,27 +114,46 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
         return info;
       }
 
+      if ([jokerActive, jokerMembership, durakRes, biribaRes].some(result => result.status === "rejected" || !result.value.ok)) {
+        throw new Error("MEMBERSHIP_UNVERIFIED");
+      }
       setActive(null);
       setLoading(false);
       return null;
     } catch {
-      setActive(null);
       setLoading(false);
-      return null;
+      throw new Error("MEMBERSHIP_UNVERIFIED");
     }
   }, []);
+
+  const refresh = useCallback((): Promise<ActiveGameInfo | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const pending = readMembership().finally(() => { refreshInFlight.current = null; });
+    refreshInFlight.current = pending;
+    return pending;
+  }, [readMembership]);
 
   const leave = useCallback(async (): Promise<boolean> => {
     if (!active) return false;
     setLoading(true);
     try {
+      if (refreshInFlight.current) await refreshInFlight.current.catch(() => null);
       if (active.game === "biriba") {
-        await biribaCommand({ data: { action: "leave", code: active.roomCode } });
+        const result = await biribaCommand({ data: { action: "leave", code: active.roomCode } });
+        if (!result.ok && !["ROOM_NOT_FOUND", "NOT_A_MEMBER"].includes(result.code)) {
+          const current = await refresh();
+          return !current || current.roomCode !== active.roomCode || current.game !== active.game;
+        }
       } else if (active.game === "durak") {
-        await durakRoomCommand({ data: { action: "leave", code: active.roomCode } });
+        const result = await durakRoomCommand({ data: { action: "leave", code: active.roomCode } });
+        if (!result.ok && !["ROOM_NOT_FOUND", "NOT_A_MEMBER"].includes(result.code)) {
+          const current = await refresh();
+          return !current || current.roomCode !== active.roomCode || current.game !== active.game;
+        }
       } else if (active.game === "joker") {
         if (active.lifecycle === "waiting") {
-          await leaveWaitingRoom({ data: { code: active.roomCode } });
+          const result = await leaveWaitingRoom({ data: { code: active.roomCode } });
+          if (!result.ok) { await refresh(); return false; }
         } else if (active.gameId) {
           let version = typeof active.stateVersion === "number" ? active.stateVersion : 0;
           if (version === 0) {
@@ -152,14 +174,15 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
             },
           });
           if (!termRes.ok && termRes.code === "STALE_STATE" && typeof termRes.currentStateVersion === "number") {
-            await terminateProjectedGame({
+            const retry = await terminateProjectedGame({
               data: {
                 gameId: active.gameId,
                 actionId: crypto.randomUUID(),
                 expectedStateVersion: termRes.currentStateVersion,
               },
             });
-          }
+            if (!retry.ok) { await refresh(); return false; }
+          } else if (!termRes.ok) { await refresh(); return false; }
           try {
             await leaveWaitingRoom({ data: { code: active.roomCode } });
           } catch {
@@ -167,16 +190,21 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
           }
         }
       }
-      await refresh();
-      return true;
+      const current = await refresh();
+      return !current || current.game !== active.game || current.roomCode !== active.roomCode;
     } catch {
-      await refresh();
+      await refresh().catch(() => null);
       return false;
     }
   }, [active, refresh]);
 
   useEffect(() => {
-    void refresh();
+    void refresh().catch(() => null);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh().catch(() => null); };
+    const timer = window.setInterval(onVisible, 5000);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", onVisible); document.removeEventListener("visibilitychange", onVisible); };
   }, [refresh]);
 
   return { loading, active, refresh, leave };

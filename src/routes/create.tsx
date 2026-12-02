@@ -23,12 +23,12 @@ export const Route = createFileRoute("/create")({
   component: CreateGame,
 });
 
-function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
+function Toggle({ checked, disabled, onChange, label, accessibleLabel }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string; accessibleLabel?: string }) {
   return (
     <label className={cn("flex cursor-pointer items-center justify-between gap-2 select-none", disabled && "cursor-not-allowed opacity-40")}>
       {label ? <span className="text-xs text-stone-300 font-medium">{label}</span> : null}
       <div className="relative inline-flex items-center shrink-0">
-        <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" aria-label={accessibleLabel ?? label} className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         <div className={cn(
           "w-11 h-6 rounded-full transition-colors border",
           checked ? "bg-[#f5c15d] border-[#f5c15d]" : "bg-black/60 border-white/20"
@@ -303,7 +303,7 @@ export function CreateGame() {
                     setTtsEnabled(false);
                     setShowDialogueText(true);
                   }
-                }} label="" />
+                }} label="" accessibleLabel={t.botsTalk} />
               </div>
 
               {botsTalk ? (

@@ -62,9 +62,9 @@ export function trickSpriteMotion(
     rotation: angle,
     opacity,
     flip,
-    shadowBlur,
-    shadowOffsetY,
-    shadowOffsetX,
+    ...(shadowBlur === undefined ? {} : { shadowBlur }),
+    ...(shadowOffsetY === undefined ? {} : { shadowOffsetY }),
+    ...(shadowOffsetX === undefined ? {} : { shadowOffsetX }),
   });
   const exit = trickExitPoint(target, winnerPos, {
     ...geometry,

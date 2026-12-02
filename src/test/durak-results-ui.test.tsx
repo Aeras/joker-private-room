@@ -76,6 +76,12 @@ describe("DURAK match results", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     },
   );
+  it("calls the finished navigation callback when online results close", () => {
+    const close = vi.fn();
+    render(<DurakResults game={game()} playerName={name} onCloseResults={close} />);
+    fireEvent.click(screen.getByRole("button", { name: "Κλείσιμο αποτελεσμάτων" }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
   it("shows no results before the displayed match ends", () => {
     const view = game();
     view.ended = false;

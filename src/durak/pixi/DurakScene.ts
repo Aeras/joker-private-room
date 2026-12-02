@@ -74,7 +74,7 @@ function createBlueTableGraphics(width: number, height: number): Graphics {
   g.stroke({ color: 0xd4af37, width: 1.4, alpha: 0.16 });
 
   // 8. Polished brass studs along the rail (Joker style)
-  const studPositions = [
+  const studPositions: Array<[number, number]> = [
     [width * 0.12, railPadY + 7],
     [width * 0.32, railPadY + 7],
     [width * 0.50, railPadY + 7],
@@ -177,7 +177,7 @@ export class DurakScene {
         this.layers.seatLayer.addChild(seatSprite);
       }
 
-      const positionName = seatLayout[player.relativeSeat] || "top";
+      const positionName = seatLayout?.[player.relativeSeat] || "top";
       const pose = layoutEngine.getSeatPose(positionName);
       seatSprite.position.set(pose.x, pose.y);
       seatSprite.update(player);
@@ -200,6 +200,7 @@ export class DurakScene {
     for (let i = 0; i < totalPairs; i++) {
       const pair = state.pairs[i];
       const sprite = this.pairSprites[i];
+      if (!sprite || !pair) continue;
       const pose = layoutEngine.getBattlePairPose(i, totalPairs);
       sprite.position.set(pose.x, pose.y);
       sprite.update(pair);
@@ -218,6 +219,7 @@ export class DurakScene {
     // Reconcile hand sprites
     for (let i = 0; i < handCount; i++) {
       const card = hand[i];
+      if (!card) continue;
       let cardSprite = this.localHandSprites[i];
       const isSelected = this.selectedCard?.suit === card.suit && this.selectedCard?.rank === card.rank;
 
@@ -279,7 +281,7 @@ export class DurakScene {
     // 2. Sequential rhythmic dealing to all players from dealer deck
     for (let round = 0; round < cardsPerPlayer; round++) {
       for (const player of state.players) {
-        const positionName = seatLayout[player.relativeSeat] || "top";
+        const positionName = seatLayout?.[player.relativeSeat] || "top";
         const destPose = layoutEngine.getSeatPose(positionName);
         const delay = cardSeq * 180;
         cardSeq++;

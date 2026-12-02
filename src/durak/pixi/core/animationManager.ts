@@ -63,7 +63,7 @@ export class DurakAnimationManager {
       elapsed: 0,
       easing: config.easing || easings.easeOutCubic,
       onUpdate: config.onUpdate,
-      onComplete: config.onComplete,
+      ...(config.onComplete === undefined ? {} : { onComplete: config.onComplete }),
     });
   }
 

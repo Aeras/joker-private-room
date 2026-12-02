@@ -58,6 +58,7 @@ export function DurakFullscreenHand({
     } else {
       setFaceUp(false);
     }
+    return undefined;
   }, [concealed, revealing]);
   const [drag, setDrag] = useState<{ card: DurakCard; x: number; y: number; width: number } | null>(
     null,

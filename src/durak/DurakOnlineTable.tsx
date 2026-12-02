@@ -282,7 +282,7 @@ export function DurakOnlineTable({code,seats,onBack,onEndGame,onNewGame}:{
         canDrop={(card,pair)=>Boolean(durakDropMove(card,actions,pair))}
         onDragTarget={setDragTarget}
       />
-      <DurakResults key={code} game={game} playerName={playerName} onNewGame={onNewGame} />
+      <DurakResults key={code} game={game} playerName={playerName} onNewGame={onNewGame} onCloseResults={()=>onBack("finished")} />
       {error && (
         <div
           role="alert"

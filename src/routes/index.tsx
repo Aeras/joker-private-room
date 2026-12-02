@@ -34,6 +34,7 @@ type GameCardItem = {
 function GameSelection() {
   const globalActive = useGlobalActiveGame();
   const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
   const trackRef = useRef<HTMLDivElement>(null);
 
   const scrollCarousel = (direction: -1 | 1) => {
@@ -46,8 +47,9 @@ function GameSelection() {
   const handleLeave = async () => {
     if (leaving) return;
     setLeaving(true);
+    setLeaveError("");
     try {
-      await globalActive.leave();
+      if (!(await globalActive.leave())) setLeaveError("Η έξοδος δεν επιβεβαιώθηκε. Αν η παρτίδα είναι σε εξέλιξη, επέστρεψε στο παιχνίδι.");
     } finally {
       setLeaving(false);
     }
@@ -200,6 +202,7 @@ function GameSelection() {
                 </div>
               )}
 
+              {leaveError && active && <p role="alert" className="text-sm text-red-200 text-center">{leaveError}</p>}
               {/* Horizontal Game Poster Carousel Wrapper */}
               <div className="game-carousel-wrapper">
                 <button

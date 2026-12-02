@@ -1,6 +1,6 @@
 import { cardImageFormat } from "./cardFormat";
 /** Visual asset registry for the private Joker room. */
-import type { Card, Rank } from "@/domain/cards";
+import type { Card, Rank, Suit } from "@/domain/cards";
 
 const avatarByName: Record<string, string> = {
   giobis: "/avatars/giobis2.png",

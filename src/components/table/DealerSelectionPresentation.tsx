@@ -683,7 +683,7 @@ export function DealerSelectionPresentation({
               className="absolute left-0 top-0"
               style={{ transform: `translate(${layer * 2}px, ${-layer * 1.8}px)` }}
             >
-              <PlayingCard back />
+              <PlayingCard faceDown />
             </div>
           ))}
         </div>
@@ -705,7 +705,7 @@ export function DealerSelectionPresentation({
               className="absolute left-0 top-0"
               style={{ transform: `translate(${layer * 2}px, ${-layer * 1.8}px)` }}
             >
-              <PlayingCard back />
+              <PlayingCard faceDown />
             </div>
           ))}
         </div>
@@ -726,7 +726,7 @@ export function DealerSelectionPresentation({
               className="absolute left-0 top-0"
               style={{ transform: `translate(${layer * 2}px, ${-layer * 1.8}px)` }}
             >
-              <PlayingCard back />
+              <PlayingCard faceDown />
             </div>
           ))}
         </div>

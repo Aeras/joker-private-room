@@ -36,7 +36,7 @@ describe("DURAK route presentation boundary", () => {
     async (lifecycle) => {
       command.mockImplementation(async ({ data }: { data: { action: string } }) =>
         data.action === "membership"
-          ? { ok: true, membership: { code: "ABC123" } }
+          ? { ok: true, membership: { code: "ABC123", lifecycle: "playing" } }
           : { ok: true, room: { code: "ABC123", lifecycle, hostPlayerId: "host", seats: [] } },
       );
       const Home = Route.options.component!;

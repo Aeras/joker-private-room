@@ -43,10 +43,10 @@ describe("DURAK Pixi Foundation Architecture", () => {
     expect(state.localHand).toEqual([dummyCard]);
 
     // Opponent only has count, never secret cards
-    expect(state.players[1].handCount).toBe(6);
+    expect(state.players[1]!.handCount).toBe(6);
     expect((state.players[1] as any).hand).toBeUndefined();
-    expect(state.players[0].isLocal).toBe(true);
-    expect(state.players[1].isLocal).toBe(false);
+    expect(state.players[0]!.isLocal).toBe(true);
+    expect(state.players[1]!.isLocal).toBe(false);
   });
 
   it("calculates viewport with DPR capping and uniform scaling", () => {

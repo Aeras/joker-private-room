@@ -40,7 +40,7 @@ export function createDurakRenderState(
       seat: seatIndex,
       relativeSeat,
       displayName,
-      avatarUrl,
+      ...(avatarUrl === undefined ? {} : { avatarUrl }),
       handCount,
       role,
       isLocal,

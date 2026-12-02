@@ -51,16 +51,7 @@ export function dealSource(geometry: TableGeometry, dealer: VisualSeat) {
     const y = geometry.feltRect.top + geometry.dealCenter.y;
     return { x, y };
   }
-  const origin = geometry.seatOrigins[dealer],
-    center = geometry.dealCenter;
-  const dx = center.x - origin.x,
-    dy = center.y - origin.y,
-    length = Math.hypot(dx, dy) || 1;
-  const distance = Math.max(24, Math.min(44, geometry.trickCardSize.height * 0.42));
-  return {
-    x: geometry.feltRect.left + origin.x + (dx / length) * distance,
-    y: geometry.feltRect.top + origin.y + (dy / length) * distance,
-  };
+  return { x: geometry.feltRect.left + geometry.dealCenter.x, y: geometry.feltRect.top + geometry.dealCenter.y };
 }
 export function dealDeckEntranceStart(geometry: TableGeometry, dealer: VisualSeat, cardW: number, cardH: number) {
   const source = dealSource(geometry, dealer);
@@ -72,7 +63,7 @@ export function dealDeckEntranceStart(geometry: TableGeometry, dealer: VisualSea
     : geometry.feltRect.left + geometry.feltRect.width + cardH * 0.5;
 
   if (dealer === 0) {
-    const startY = Math.max(viewportBottom + cardH * 1.5, (geometry.viewportHeight || 0) + cardH * 1.2);
+    const startY = Math.max(viewportBottom + cardH * 1.5, viewportBottom + cardH * 1.2);
     return { x: source.x, y: startY };
   }
   if (dealer === 2) {
@@ -82,7 +73,7 @@ export function dealDeckEntranceStart(geometry: TableGeometry, dealer: VisualSea
     return { x: -cardW * 1.5, y: source.y };
   }
   if (dealer === 3) {
-    const startX = Math.max(viewportRight + cardW * 1.5, (geometry.viewportWidth || 0) + cardW * 1.2);
+    const startX = Math.max(viewportRight + cardW * 1.5, viewportRight + cardW * 1.2);
     return { x: startX, y: source.y };
   }
   return source;
@@ -101,7 +92,7 @@ export function dealSprite(
 ): PresentationSprite {
   const pos = ((beat.seat - viewer + 4) % 4) as VisualSeat;
   const source = dealSource(geometry, dealer);
-  const scatter = STACK_SCATTER_OFFSET[beat.stackIndex % STACK_SCATTER_OFFSET.length];
+  const scatter = STACK_SCATTER_OFFSET[beat.stackIndex % STACK_SCATTER_OFFSET.length] ?? { x: 0, y: 0 };
   const clearanceOffset: Record<VisualSeat, Point> = {
     0: { x: 0, y: 18 },
     1: { x: -14, y: 0 },
@@ -115,7 +106,7 @@ export function dealSprite(
   };
   const dealerBaseRotation = dealerCardOrientation(dealer);
   const targetBaseRotation = mode === "selection" ? SEAT_ROTATION[pos] : dealerBaseRotation;
-  const tilt = mode === "selection" ? 0 : STACK_SCATTER_TILT[beat.stackIndex % STACK_SCATTER_TILT.length];
+  const tilt = mode === "selection" ? 0 : (STACK_SCATTER_TILT[beat.stackIndex % STACK_SCATTER_TILT.length] ?? 0);
   const startRotation = dealerBaseRotation;
   const rotation = targetBaseRotation + tilt;
   const base = (
@@ -136,16 +127,16 @@ export function dealSprite(
     rotation: angle,
     opacity,
     flip,
-    shadowBlur,
-    shadowOffsetY,
-    shadowOffsetX,
-    emphasis,
+    ...(shadowBlur === undefined ? {} : { shadowBlur }),
+    ...(shadowOffsetY === undefined ? {} : { shadowOffsetY }),
+    ...(shadowOffsetX === undefined ? {} : { shadowOffsetX }),
+    emphasis: emphasis ? 1 : 0,
   });
   const flightDuration = NORMAL_DEAL_TRAVEL_MS;
   return {
     id: beat.id,
     url: beat.card ? assets.cardFace(beat.card)! : assets.cardBack,
-    backUrl: mode === "selection" ? assets.cardBack : undefined,
+    ...(mode === "selection" ? { backUrl: assets.cardBack } : {}),
     layer: settling ? 20 + beat.stackIndex : retained ? 25 + beat.stackIndex : 60,
     phase: settling ? "handoff" : retained ? "retained" : "flight",
     duration: settling
