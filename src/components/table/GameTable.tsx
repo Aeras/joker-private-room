@@ -332,7 +332,7 @@ export function GameTable({ room, projection, busy, error, onCommand, onReclaim,
   const forcedEnd = projection.termination?.kind === "host_ended";
   const finalRows = projection.lifecycle === "complete" && !forcedEnd ? projection.score.finalPlacements.map((placement, seat) => ({ seat, placement, score: projection.score.cumulativeTotals[seat] ?? 0 })).sort((a, b) => (a.placement ?? 99) - (b.placement ?? 99) || b.score - a.score) : [];
   const handPresented = !startupPresentationActive || (!dealerIntroActive && (dealSettling || (!dealPresentationActive && revealedHands.current.has(`${projection.gameId}:${projection.progression.dealNumber}:${projection.cards.ownHand.length}`))));
-  const chooserSeat = (projection.trump.status === "resolved" ? (projection.trump.chooserSeat ?? projection.progression.firstDeclarerSeat) : projection.trump.chooserSeat) ?? projection.progression.firstDeclarerSeat ?? 0;
+  const chooserSeat = (projection.trump.status === "chooser_pending" ? projection.trump.chooserSeat : projection.progression.firstDeclarerSeat) ?? 0;
   const chooserPos = ((chooserSeat - localSeat + SEAT_COUNT) % SEAT_COUNT) as Pos;
   const nineCardTrumpKey = `${projection.gameId}:${projection.progression.dealNumber}:nine-trump`;
   const isNineCardDeal = projection.cards.exposedTrumpCard == null && projection.trump.status === "resolved";
@@ -352,7 +352,7 @@ export function GameTable({ room, projection, busy, error, onCommand, onReclaim,
     {projection.progression.phase === "NINE_CARD_REMAINING_DEAL" && isNineCardDeal && placedTrumpKey !== nineCardTrumpKey && (
       <NineCardTrumpFlight
         key={nineCardTrumpKey}
-        suit={projection.trump.suit}
+        suit={projection.trump.status === "resolved" ? projection.trump.suit : null}
         chooserPos={chooserPos}
         geometry={tableGeometry.geometry}
         targetRef={trumpCardRef}
