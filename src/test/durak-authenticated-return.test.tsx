@@ -42,7 +42,7 @@ describe("DURAK authenticated table navigation", () => {
         .mockImplementation(() => new Promise(() => {}));
       mocks.command.mockImplementation(async ({ data }) =>
         data.action === "membership"
-          ? { ok: true, membership: { code: "ABC123" } }
+          ? { ok: true, membership: { code: "ABC123", lifecycle: "playing" } }
           : {
               ok: true,
               room: {
@@ -69,7 +69,7 @@ describe("DURAK authenticated table navigation", () => {
     mocks.current.mockResolvedValue({ id: "host", displayName: "Host", role: "host" });
     mocks.command.mockImplementation(async ({ data }) =>
       data.action === "membership"
-        ? { ok: true, membership: { code: "ABC123" } }
+        ? { ok: true, membership: { code: "ABC123", lifecycle: "playing" } }
         : {
             ok: true,
             room: {
