@@ -1,4 +1,4 @@
-name: Membership verification and lockfile repair
+name: Membership verification
 on:
   push:
     branches: [fix/game-membership-lifecycle]
@@ -14,19 +14,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Regenerate dependency lockfile
-        run: |
-          bun install --lockfile-only
-          git diff -- bun.lock
-      - name: Save regenerated lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: regenerated-bun-lock
-          path: bun.lock
       - name: Verify frozen dependency installation
         run: bun install --frozen-lockfile
-      - name: Membership regression tests
-        run: bunx vitest run src/test/global-active-game-exit.test.tsx src/test/durak-results-ui.test.tsx src/test/durak-global-membership.test.ts src/test/durak-authenticated-return.test.tsx src/biriba/finishedGameActions.test.ts src/biriba/BiribaFinishedScreen.test.tsx
+      - name: Full regression tests
+        run: bunx vitest run --testTimeout=20000
       - name: TypeScript
         run: bunx tsc --noEmit
       - name: Build
