@@ -46,7 +46,7 @@ export function useGlobalActiveGame(): GlobalActiveGameState {
           lifecycle: "playing",
           returnUrl: `/table?code=${ag.roomCode}&gameId=${ag.gameId}`,
           gameId: ag.gameId,
-          stateVersion: typeof ag.stateVersion === "number" ? ag.stateVersion : undefined,
+          ...(typeof ag.stateVersion === "number" ? { stateVersion: ag.stateVersion } : {}),
         };
         setActive(info);
         setLoading(false);
