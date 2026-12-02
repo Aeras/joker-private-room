@@ -70,7 +70,7 @@ function recipientFor(dealerSeat: SeatIndex, beatIndex: number): SeatIndex { ret
 function visualPosition(viewerSeat: SeatIndex, seat: SeatIndex): VisualSeat { return ((seat - viewerSeat + 4) % 4) as VisualSeat; }
 function viewportPoint(geometry: TableGeometry, local: Point): Point { return { x: geometry.feltRect.left + local.x, y: geometry.feltRect.top + local.y }; }
 function stackedTarget(base: Point, pos: VisualSeat, stackIndex: number, settling = false): Point {
-  const scatter = STACK_SCATTER_OFFSET[stackIndex % STACK_SCATTER_OFFSET.length];
+  const scatter = STACK_SCATTER_OFFSET[stackIndex % STACK_SCATTER_OFFSET.length] ?? { x: 0, y: 0 };
   if (settling) {
     return {
       x: pos === 0 || pos === 2 ? base.x + scatter.x : base.x,
@@ -170,7 +170,7 @@ function TravelingBack({ beat, pos, geometry, dealerPos, settling, landed = fals
   const flightId = `deal-flight-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   useLayoutEffect(() => { if (landed) { setArrived(true); return; } setArrived(false); const frame = window.requestAnimationFrame(() => setArrived(true)); return () => window.cancelAnimationFrame(frame); }, [beat.id, landed]);
   const baseRotation = dealerCardOrientation(dealerPos);
-  const tilt = settling ? 0 : STACK_SCATTER_TILT[beat.stackIndex % STACK_SCATTER_TILT.length];
+  const tilt = settling ? 0 : (STACK_SCATTER_TILT[beat.stackIndex % STACK_SCATTER_TILT.length] ?? 0);
   const sourceRotation = baseRotation;
   const targetRotation = baseRotation + tilt;
   if (!geometry) {
