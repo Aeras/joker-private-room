@@ -50,7 +50,7 @@ function setSessionCookie(token: string) {
   try {
     setCookie(FALLBACK_COOKIE, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env['NODE_ENV'] === "production",
       sameSite: "lax",
       path: "/",
       maxAge: SESSION_MAX_AGE_SECONDS,
@@ -75,7 +75,7 @@ function clearSessionCookie() {
   try {
     setCookie(FALLBACK_COOKIE, "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env['NODE_ENV'] === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 0,
